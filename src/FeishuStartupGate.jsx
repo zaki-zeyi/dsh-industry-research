@@ -9,10 +9,16 @@ async function request(path, options = {}) {
   if (!response.ok) throw new Error(value.error ?? '无法检查飞书绑定');
   return value;
 }
-async function readConfig() {
-  const config = await request('config');
+async function readConfig(query = '') {
+  const config = await request('config' + query);
   if (typeof config?.cloudOnly !== 'boolean') throw new Error('无法确认工作台运行模式');
   return config;
+}
+async function resolveFeishuRoot(config) {
+  const root = config.feishuRoot;
+  if (!config.cloudOnly || !root || root.folderToken || root.folderUrl || !config.documentScope) return config;
+  const resolved = await readConfig('?resolveRootFor=' + encodeURIComponent(config.documentScope));
+  return resolved.feishuRoot?.folderToken ? resolved : { ...config, feishuRootError: resolved.feishuRootError };
 }
 async function readIdentity() {
   const binding = await request('feishu-binding', { signal: AbortSignal.timeout(feishuStatusRequestTimeout) });
@@ -50,9 +56,11 @@ export function FeishuStartupGate({ workspace }) {
         if (['FEISHU_CHECK_TIMEOUT', 'FEISHU_CHECK_NETWORK_ERROR'].includes(binding.code)) setStartupError(binding.error);
         return;
       }
-      const config = mode.cloudOnly ? await readConfig() : mode;
+      let config = mode.cloudOnly ? await readConfig() : mode;
       if (!current(id)) return;
       if (differs(scopeFields, mode, config)) throw new Error('工作台配置在验证期间已更改，请重新检查绑定');
+      config = await resolveFeishuRoot(config);
+      if (!current(id)) return;
       const changed = differs(identityFields, access.binding, binding) || differs(scopeFields, access.config, config);
       if (access.ready && changed) location.hash = '';
       // Restore local filters only to the same verified workspace and tab, never to the guest preview.
@@ -81,6 +89,8 @@ export function FeishuStartupGate({ workspace }) {
     // installation, app selection or QR acknowledgement alone is not access.
     const previous = config;
     if (binding || !config) config = await readConfig();
+    if (!current(id) || !pending.current) return;
+    if (binding) config = await resolveFeishuRoot(config);
     if (!current(id) || !pending.current) return;
     const { intent, proceed, expected } = pending.current;
     const changed = (previous && differs(scopeFields, previous, config)) ||
