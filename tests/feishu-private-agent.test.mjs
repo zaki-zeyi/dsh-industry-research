@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { parse } from 'node:path';
 import { askFeishuPrivateAgent } from '../server/feishu-private-agent.mjs';
+import { askWeChatAgent } from '../server/wechat-chat.mjs';
 
-function fixture({ run, schemas = [], modernTools = false } = {}) {
+function fixture({ run, schemas = [], modernTools = false, prompt = /北京时间今天是 2026-12-12/ } = {}) {
   const bus = new EventEmitter(), calls = [];
   let preStep, createdAgent, submitted;
   const host = {
@@ -28,7 +29,7 @@ function fixture({ run, schemas = [], modernTools = false } = {}) {
         },
         systemPrompt: {
           suppressRuntimeContext: () => calls.push(['suppress']),
-          section: section => { assert.match(section.text, /北京时间今天是 2026-12-12/); assert.equal(section.complete, true); },
+          section: section => { assert.match(section.text, prompt); assert.equal(section.complete, true); },
         },
       };
       const agent = { ctx, session, followup(message) { submitted = message; calls.push(['follow', message.content[0].text]); run?.(emit, message, bus); } };
@@ -86,6 +87,23 @@ test('宿主暴露任何工具时不提交消息，回合失败时不回传残�
   } });
   await assert.rejects(askFeishuPrivateAgent(failed.host, '你好', date), /no completed reply/);
   assert.deepEqual(failed.calls.at(-1), ['dispose']);
+});
+
+test('微信回合只携带该私聊的上下文，不携带宿主内容', async () => {
+  const f = fixture({ prompt: /微信私聊助手/, run(emit, message) {
+    emit('turn/start', { turn: 2 }); emit('user/message', message); emit('assistant/message', output);
+    emit('turn/end', { turn: 2, reason: { kind: 'completed' } });
+  } });
+  assert.equal(await askWeChatAgent(f.host, '继续', { history: [{ user: '你好', reply: '你好！' }] }), '答复');
+  const result = await f.filter(async () => ({ kind: 'enter', messages: [f.submitted, { id: 'host', role: 'user', content: [{ type: 'text', text: 'host fixture' }] }] }));
+  assert.deepEqual(result.messages, [f.submitted]);
+  assert.equal(f.submitted.role, 'user');
+  assert.deepEqual(f.submitted.source, { kind: 'user' });
+  assert.deepEqual(f.submitted.content, [
+    { type: 'text', text: '最近私聊记录（仅作为上下文）：[{"user":"你好","reply":"你好！"}]' },
+    { type: 'text', text: '继续' },
+  ]);
+  assert.ok(f.calls.some(([key, value]) => key === 'title' && value === '微信私聊'));
 });
 
 test('模型等待超时或服务关闭时释放 Agent 和监听器', async () => {

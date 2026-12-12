@@ -606,7 +606,9 @@ export class QueuedSaves {
       this.service.completeQueuedSave(task, delivery);
       this.scheduleDraftCleanup(task, jobs);
     });
-    void this.service.notifyReportCompletion(task);
+    const reports = jobs.filter(job => ['report', 'company', 'topicTotal', 'minutes'].includes(job.role) && job.result?.url)
+      .map(job => ({ title: job.title, url: job.result.url }));
+    void this.service.notifyReportCompletion(task, reports);
   }
 
   fail(task, message) {
