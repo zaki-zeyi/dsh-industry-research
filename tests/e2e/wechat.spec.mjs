@@ -1,0 +1,36 @@
+import { test, expect } from '@playwright/test';
+
+test('bind, activate, push a published report, and disable WeChat', async ({ page }) => {
+  const before = await page.request.get('/api/wechat');
+  expect(before.headers()['cache-control']).toBe('no-store');
+  expect(await before.json()).toEqual({ state: 'unbound' });
+  const rejected = await page.request.post('/api/wechat/bind', { headers: { Origin: 'https://outside.example' }, data: {} });
+  expect(rejected.status()).toBe(403);
+  expect((await page.request.post('/api/wechat/bind', { data: 'text/plain' })).status()).toBe(415);
+
+  try {
+    await page.goto('/');
+    const entry = page.locator('.industry-top').getByRole('button', { name: '绑定微信' });
+    await entry.click();
+    const dialog = page.getByRole('dialog', { name: '绑定微信' });
+    await expect(dialog.getByRole('img', { name: '个人微信绑定二维码' })).toHaveAttribute('src', /^data:image\/png;base64,/);
+    await dialog.getByRole('button', { name: '关闭微信绑定' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(entry).toBeFocused();
+    await entry.click();
+    await expect(dialog.getByRole('img', { name: '个人微信绑定二维码' })).toBeVisible();
+    await page.getByRole('textbox', { name: '微信验证码' }).fill('123456');
+    await page.getByRole('button', { name: '提交验证码' }).click();
+    await expect(dialog.getByText('已绑定微信，可以在微信里与 DSH Agent 对话。')).toBeVisible();
+
+    const started = await page.request.post('/api/topics', { data: { question: '微信通知验收主题', sources: ['全网'] } });
+    expect(started.ok(), await started.text()).toBe(true);
+    const { id } = await started.json();
+    await expect.poll(async () => (await (await page.request.get('/api/tasks/' + id)).json()).task?.publication?.status).toBe('published');
+    await expect(page.getByText('最近一次推送：已发送。')).toBeVisible();
+    await dialog.getByRole('button', { name: '解绑微信' }).click();
+    await expect(page.getByText('尚未绑定个人微信。')).toBeVisible();
+  } finally {
+    await page.request.delete('/api/wechat', { data: {} });
+  }
+});
