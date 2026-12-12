@@ -5,6 +5,7 @@ import { Topics } from './Topics.jsx';
 import { Settings } from './Settings.jsx';
 import { RegistryUpdateNotice } from './RegistryUpdateNotice.jsx';
 import { WorkbenchModelPicker } from './WorkbenchModelPicker.jsx';
+import { WeChatBindingButton } from './WeChatBinding.jsx';
 import { LarkCliSetup } from './LarkCliSetup.jsx';
 import { pickHostFile } from './host-file-picker.mjs';
 import { internalMaterialPrompt } from '../server/internal-material-prompt.mjs';
@@ -314,10 +315,11 @@ export function IndustryApp({ initialConfig, initialBinding, initialTab, restore
           <button onClick={() => setModal('binding-replace')}>更换应用</button>
           <button onClick={() => setModal('binding-rebind')}>重新绑定</button>
         </> : <button onClick={() => restricted ? requireFeishu('bind') : setModal('binding-bind')}>绑定飞书</button>}
+        <WeChatBindingButton/>
         <button className="industry-top-compact" title="设置飞书根目录" onClick={() => requireFeishu('root', () => setModal('root'))}>
           <Folder size={14} aria-hidden="true"/><span className="industry-top-label">设置飞书根目录</span>
         </button>
-        <button aria-label="设置" title="设置" onClick={() => { back(); setTab('settings'); }}><SettingsIcon size={17} aria-hidden="true"/>设置</button>
+        <button className="industry-settings-button" aria-label="设置" title="设置" onClick={() => { back(); setTab('settings'); }}><SettingsIcon size={17} aria-hidden="true"/><span className="industry-top-label">设置</span></button>
       </div>
     </header>
     {restricted && <p className="industry-preview-note">无需绑定即可浏览共享公司档案。启动追踪、上传资料到飞书时需扫码绑定。</p>}

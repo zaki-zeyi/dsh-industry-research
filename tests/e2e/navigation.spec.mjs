@@ -103,7 +103,8 @@ test('顶部操作在窄窗口仍保持一行，并优先收短模型名称', as
   const picker = header.getByRole('button', { name: '选择模型', exact: true });
   const actions = header.locator('.industry-top-actions > :is(button, [role="status"])');
   const modelLabel = picker.getByText(modelName, { exact: true });
-  await expect(actions).toHaveCount(6);
+  await expect(actions).toHaveCount(7);
+  await expect(header.getByRole('button', { name: '绑定微信', exact: true })).toBeVisible();
   await expect(modelLabel).toBeVisible();
   const fullModelWidth = await modelLabel.evaluate(label => label.scrollWidth);
 
