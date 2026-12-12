@@ -38,6 +38,7 @@ export function FeishuStartupGate({ workspace }) {
   const [startupError, setStartupError] = useState('');
   const [notice, setNotice] = useState('');
   const tab = useRef(null), generation = useRef(0), pending = useRef(null);
+  const focusAfterDialog = useRef(null);
   const current = id => generation.current === id;
   async function inspect({ previousView } = {}) {
     const id = ++generation.current;
@@ -71,12 +72,20 @@ export function FeishuStartupGate({ workspace }) {
   useEffect(() => { void inspect(); return () => { generation.current++; pending.current = null; }; }, []);
 
   function cancel() {
-    const trigger = pending.current?.trigger;
+    if (dialog) focusAfterDialog.current = pending.current?.trigger;
     generation.current++; pending.current = null; setDialog(null);
     // Cancel never confirms an identity or resumes private workspace reads.
     setAccess(current => current.ready ? current : guest);
-    requestAnimationFrame(() => { if (trigger?.isConnected && !pending.current) trigger.focus(); });
   }
+  useEffect(() => {
+    if (dialog || !focusAfterDialog.current) return;
+    const trigger = focusAfterDialog.current;
+    focusAfterDialog.current = null;
+    const frame = requestAnimationFrame(() => {
+      if (!pending.current && trigger.isConnected) trigger.focus();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [dialog]);
   useEffect(() => {
     const changed = () => {
       if (pending.current?.intent === 'task-link' && pending.current.hash !== location.hash) cancel();

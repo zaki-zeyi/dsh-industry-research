@@ -70,14 +70,22 @@ jobs:
           node scripts/git-install-acceptance.mjs --pnpm-cli "$RUNNER_TEMP/dsh-pnpm/node_modules/pnpm/bin/pnpm.mjs" --source "$GIT_SOURCE"
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
-      - name: Verify native DSH fixed-Git host updates
+          node-version: '24.22.3'
+      - name: Verify DSH 0.2 fixed-Git updates and workbench
         shell: bash
         env:
           DSH_CLI_PATH: ${{ runner.temp }}/dsh-cli/node_modules/@deepseek-ai/dsh/lib/bin.js
         run: |
           npm install --prefix "$RUNNER_TEMP/dsh-cli" @deepseek-ai/dsh@0.2.2-rc.5 --ignore-scripts --no-audit --no-fund
           node scripts/native-update-acceptance.mjs
+          node scripts/workbench-model-host-acceptance.mjs
+      - name: Verify DSH 0.3 model selection and report recovery
+        shell: bash
+        env:
+          DSH_CLI_PATH: ${{ runner.temp }}/dsh-next-cli/node_modules/@deepseek-ai/dsh/lib/bin.js
+        run: |
+          npm install --prefix "$RUNNER_TEMP/dsh-next-cli" @deepseek-ai/dsh@0.3.0-rc.1 --ignore-scripts --no-audit --no-fund
+          node scripts/workbench-model-host-acceptance.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
