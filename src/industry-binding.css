@@ -17,7 +17,8 @@
 .industry-binding-compact-icon { display: none; }
 
 @container (max-width: 340px) {
-  .industry-top-actions:has(.industry-binding-manage) { --button-padding-inline: 2px; }
+  .industry-top-actions { --button-padding-inline: 2px; gap: 3px; }
+  .industry-settings-button .industry-top-label { display: none; }
   .industry-top .industry-top-actions > button.industry-binding-manage {
     flex: 0 0 22px;
     min-height: 30px;

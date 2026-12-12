@@ -209,7 +209,7 @@ function BindingError({error,onLocateTask,onOpenTask,cliHelp=true}) {
   </div>;
 }
 
-function Dialog({ title, children, onClose, busy }) {
+function Dialog({ title, children, onClose, busy, closeLabel = '关闭飞书绑定', Icon = Library }) {
   const container = useRef(null), first = useRef(null);
   useEffect(() => { const previous = document.activeElement; first.current?.focus(); return () => previous?.focus(); }, []);
   useEffect(() => {
@@ -225,7 +225,7 @@ function Dialog({ title, children, onClose, busy }) {
     document.addEventListener('keydown', keyDown);
     return () => document.removeEventListener('keydown', keyDown);
   }, [onClose, busy]);
-  return <div className="modal-backdrop"><section ref={container} className="modal binding-dialog" role="dialog" aria-modal="true" aria-label={title}><div className="modal-heading"><Library size={24}/><button ref={first} className="icon-button" aria-label="关闭飞书绑定" disabled={busy} onClick={onClose}><X size={20}/></button></div><h2>{title}</h2>{children}</section></div>;
+  return <div className="modal-backdrop"><section ref={container} className="modal binding-dialog" role="dialog" aria-modal="true" aria-label={title}><div className="modal-heading"><Icon size={24}/><button ref={first} className="icon-button" aria-label={closeLabel} disabled={busy} onClick={onClose}><X size={20}/></button></div><h2>{title}</h2>{children}</section></div>;
 }
 
 export { Dialog as BindingDialog };
